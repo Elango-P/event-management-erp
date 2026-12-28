@@ -1,0 +1,1173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EVENT_MANAGER
+  PROCUREMENT_MANAGER
+  ACCOUNTANT
+  OPERATIONS_STAFF
+  CLIENT
+  VENDOR
+}
+
+enum EventCategory {
+  CORPORATE
+  WEDDING
+  CONFERENCE
+  PRODUCT_LAUNCH
+  EXHIBITION
+  BIRTHDAY
+  AWARD_CEREMONY
+  TEAM_OUTING
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  REQUIREMENT_REVIEW
+  PROPOSAL
+  CLIENT_APPROVAL
+  PLANNING
+  PROCUREMENT
+  EXECUTION
+  COMPLETED
+  FINANCIAL_SETTLEMENT
+  CLOSED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum BudgetCategory {
+  STAGE_DECORATION
+  CATERING
+  SOUND_LIGHTING
+  PHOTOGRAPHY
+  GIFTS
+  TRANSPORTATION
+  ACCOMMODATION
+  TRAVEL
+  VENUE
+  LABOUR
+  EQUIPMENT_RENTAL
+  PRINTING
+  MARKETING
+  MISCELLANEOUS
+}
+
+enum RequirementStatus {
+  OPEN
+  RFQ_SENT
+  QUOTED
+  VENDOR_SELECTED
+  PO_ISSUED
+  DELIVERED
+  CANCELLED
+}
+
+enum VendorApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum QuotationStatus {
+  REQUESTED
+  RECEIVED
+  UNDER_REVIEW
+  SELECTED
+  REJECTED
+  EXPIRED
+}
+
+enum POStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SENT_TO_VENDOR
+  ACCEPTED
+  REJECTED
+  PARTIALLY_DELIVERED
+  FULLY_DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum DeliveryType {
+  VENDOR_DELIVERY
+  THIRD_PARTY
+}
+
+enum DeliveryStatus {
+  NOT_SCHEDULED
+  SCHEDULED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  VERIFIED
+  REJECTED
+  RETURNED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  DISCREPANCY
+  REJECTED
+}
+
+enum ParticipantCategory {
+  EMPLOYEE
+  GUEST
+  VIP_GUEST
+  SPEAKER
+  PERFORMER
+  ORGANIZER
+  STAFF
+  VISITOR
+  DRIVER
+  OTHER
+}
+
+enum RegistrationStatus {
+  INVITED
+  REGISTERED
+  CONFIRMED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PENDING
+  CHECKED_IN
+  CHECKED_OUT
+  ABSENT
+}
+
+enum TravelMode {
+  FLIGHT
+  TRAIN
+  BUS
+  CAR
+  COMPANY_VEHICLE
+  OTHER
+}
+
+enum TripType {
+  ONE_WAY
+  RETURN
+  MULTI_CITY
+}
+
+enum BookingStatus {
+  PENDING
+  BOOKED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum TransportStatus {
+  SCHEDULED
+  ASSIGNED
+  IN_TRANSIT
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InvoiceType {
+  ADVANCE
+  PARTIAL
+  FINAL
+  CREDIT_NOTE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  NEFT_RTGS
+  UPI
+  CHEQUE
+  CARD
+  CASH
+  OTHER
+}
+
+enum PaymentConfirmationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  REFUNDED
+}
+
+enum DocumentCategory {
+  CLIENT_AGREEMENT
+  EVENT_PROPOSAL
+  QUOTATION
+  PURCHASE_ORDER
+  VENDOR_INVOICE
+  CLIENT_INVOICE
+  PAYMENT_RECEIPT
+  TRAVEL_TICKET
+  HOTEL_CONFIRMATION
+  DELIVERY_RECEIPT
+  PARTICIPANT_DOCUMENT
+  EVENT_PHOTOGRAPH
+  OTHER
+}
+
+// ============================================================================
+// CORE / AUTH / SYSTEM
+// ============================================================================
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  department   String?
+  designation  String?
+  role         Role      @default(OPERATIONS_STAFF)
+  isActive     Boolean   @default(true)
+  avatarUrl    String?
+  fcmToken     String?
+  companyId    String?
+  vendorId     String?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  company         Company?       @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  vendor          Vendor?        @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  refreshTokens   RefreshToken[]
+  managedEvents   Event[]        @relation("EventManager")
+  createdEvents   Event[]        @relation("EventCreator")
+  assignedTasks   EventTask[]    @relation("TaskAssignee")
+  createdTasks    EventTask[]    @relation("TaskCreator")
+  taskComments    TaskComment[]
+  createdExpenses Expense[]      @relation("ExpenseCreator")
+  approvedExpenses Expense[]     @relation("ExpenseApprover")
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+  uploadedDocs    Document[]
+  selectedQuotes  Quotation[]    @relation("QuoteSelector")
+  approvedPOs     PurchaseOrder[] @relation("POApprover")
+  poApprovals     POApprovalHistory[]
+  verifiedDeliveries Delivery[]  @relation("DeliveryVerifier")
+  confirmedReceipts  ClientReceipt[] @relation("ReceiptConfirmer")
+  confirmedPayments  VendorPayment[] @relation("PaymentConfirmer")
+  contactLogs     CompanyContactLog[]
+  statusChanges   EventStatusHistory[]
+
+  @@index([role])
+  @@index([companyId])
+  @@index([vendorId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AppSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  eventId    String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([eventId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+// ============================================================================
+// MODULE 2: COMPANY / CLIENT MANAGEMENT
+// ============================================================================
+
+model Company {
+  id             String   @id @default(cuid())
+  companyCode    String   @unique
+  companyName    String
+  contactPerson  String
+  email          String
+  phone          String
+  billingAddress String
+  city           String?
+  state          String?
+  country        String   @default("India")
+  gstNumber      String?
+  panNumber      String?
+  website        String?
+  notes          String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users          User[]
+  events         Event[]
+  clientInvoices ClientInvoice[]
+  clientReceipts ClientReceipt[]
+  documents      Document[]
+  contactLogs    CompanyContactLog[]
+
+  @@index([companyName])
+}
+
+model CompanyContactLog {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String?
+  channel   String   // EMAIL, PHONE, MEETING, WHATSAPP
+  subject   String
+  summary   String
+  contactAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+}
+
+// ============================================================================
+// MODULE 3: EVENT MANAGEMENT
+// ============================================================================
+
+model Event {
+  id                   String        @id @default(cuid())
+  eventCode            String        @unique
+  eventName            String
+  clientId             String
+  description          String?
+  category             EventCategory @default(CORPORATE)
+  eventDate            DateTime
+  endDate              DateTime?
+  startTime            String?
+  endTime              String?
+  venueName            String
+  venueAddress         String
+  city                 String
+  state                String
+  country              String        @default("India")
+  expectedParticipants Int           @default(0)
+  contractValue        Decimal       @default(0) @db.Decimal(14, 2)
+  approvedBudget       Decimal       @default(0) @db.Decimal(14, 2)
+  assignedManagerId    String?
+  createdById          String?
+  status               EventStatus   @default(DRAFT)
+  priority             Priority      @default(MEDIUM)
+  internalNotes        String?
+  cancellationReason   String?
+  cancelledAt          DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  client          Company              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  assignedManager User?                @relation("EventManager", fields: [assignedManagerId], references: [id], onDelete: SetNull)
+  createdBy       User?                @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  statusHistory   EventStatusHistory[]
+  requirements    EventRequirement[]
+  budgets         BudgetAllocation[]
+  quotations      Quotation[]
+  purchaseOrders  PurchaseOrder[]
+  deliveries      Delivery[]
+  participants    EventParticipant[]
+  travelBookings  TravelBooking[]
+  localTransports LocalTransport[]
+  accommodations  Accommodation[]
+  tasks           EventTask[]
+  expenses        Expense[]
+  clientInvoices  ClientInvoice[]
+  vendorInvoices  VendorInvoice[]
+  clientReceipts  ClientReceipt[]
+  vendorPayments  VendorPayment[]
+  documents       Document[]
+  auditLogs       AuditLog[]
+
+  @@index([clientId])
+  @@index([assignedManagerId])
+  @@index([status])
+  @@index([eventDate])
+}
+
+model EventStatusHistory {
+  id         String       @id @default(cuid())
+  eventId    String
+  fromStatus EventStatus?
+  toStatus   EventStatus
+  reason     String?
+  changedById String?
+  changedAt  DateTime     @default(now())
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+}
+
+// ============================================================================
+// MODULE 4: REQUIREMENTS & BUDGET
+// ============================================================================
+
+model BudgetAllocation {
+  id             String         @id @default(cuid())
+  eventId        String
+  category       BudgetCategory
+  plannedBudget  Decimal        @default(0) @db.Decimal(14, 2)
+  approvedBudget Decimal        @default(0) @db.Decimal(14, 2)
+  notes          String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, category])
+}
+
+model EventRequirement {
+  id                 String            @id @default(cuid())
+  reqCode            String            @unique
+  eventId            String
+  category           BudgetCategory
+  itemName           String
+  description        String?
+  quantity           Decimal           @default(1) @db.Decimal(12, 2)
+  unit               String            @default("Unit")
+  estimatedUnitPrice Decimal           @default(0) @db.Decimal(14, 2)
+  estimatedTotal     Decimal           @default(0) @db.Decimal(14, 2)
+  priority           Priority          @default(MEDIUM)
+  requiredDate       DateTime?
+  assignedVendorId   String?
+  status             RequirementStatus @default(OPEN)
+  attachmentUrl      String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  event          Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  assignedVendor Vendor?     @relation(fields: [assignedVendorId], references: [id], onDelete: SetNull)
+  quotations     Quotation[]
+
+  @@index([eventId])
+  @@index([category])
+}
+
+// ============================================================================
+// MODULE 5: VENDOR MANAGEMENT
+// ============================================================================
+
+model Vendor {
+  id              String               @id @default(cuid())
+  vendorCode      String               @unique
+  vendorName      String
+  businessName    String
+  contactPerson   String
+  phone           String
+  email           String               @unique
+  address         String
+  city            String?
+  state           String?
+  gstNumber       String?
+  panNumber       String?
+  bankName        String?
+  bankAccountNo   String?
+  bankIfsc        String?
+  bankBranch      String?
+  categories      BudgetCategory[]
+  servicesOffered String?
+  paymentTerms    String?              @default("Net 15")
+  rating          Decimal              @default(0) @db.Decimal(3, 2)
+  approvalStatus  VendorApprovalStatus @default(PENDING)
+  isActive        Boolean              @default(true)
+  notes           String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  users          User[]
+  requirements   EventRequirement[]
+  quotations     Quotation[]
+  purchaseOrders PurchaseOrder[]
+  deliveries     Delivery[]
+  expenses       Expense[]
+  vendorInvoices VendorInvoice[]
+  vendorPayments VendorPayment[]
+  documents      Document[]
+
+  @@index([approvalStatus])
+  @@index([businessName])
+}
+
+// ============================================================================
+// MODULE 6: QUOTATION MANAGEMENT
+// ============================================================================
+
+model Quotation {
+  id              String          @id @default(cuid())
+  quotationNumber String          @unique
+  eventId         String
+  vendorId        String
+  requirementId   String?
+  quotationDate   DateTime        @default(now())
+  validUntil      DateTime?
+  itemDescription String
+  quantity        Decimal         @default(1) @db.Decimal(12, 2)
+  unitPrice       Decimal         @default(0) @db.Decimal(14, 2)
+  discount        Decimal         @default(0) @db.Decimal(14, 2)
+  taxPercent      Decimal         @default(18) @db.Decimal(5, 2)
+  taxAmount       Decimal         @default(0) @db.Decimal(14, 2)
+  transportCharge Decimal         @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal         @default(0) @db.Decimal(14, 2)
+  terms           String?
+  attachmentUrl   String?
+  status          QuotationStatus @default(REQUESTED)
+  selectionReason String?
+  selectedById    String?
+  selectedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor         Vendor            @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  requirement    EventRequirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  selectedBy     User?             @relation("QuoteSelector", fields: [selectedById], references: [id], onDelete: SetNull)
+  purchaseOrders PurchaseOrder[]
+
+  @@index([eventId])
+  @@index([vendorId])
+  @@index([requirementId])
+}
+
+// ============================================================================
+// MODULE 7: PURCHASE ORDER MANAGEMENT
+// ============================================================================
+
+model PurchaseOrder {
+  id               String    @id @default(cuid())
+  poNumber         String    @unique
+  eventId          String
+  vendorId         String
+  quotationId      String?
+  poDate           DateTime  @default(now())
+  deliveryDeadline DateTime?
+  deliveryLocation String
+  subtotal         Decimal   @default(0) @db.Decimal(14, 2)
+  discount         Decimal   @default(0) @db.Decimal(14, 2)
+  taxAmount        Decimal   @default(0) @db.Decimal(14, 2)
+  deliveryCharges  Decimal   @default(0) @db.Decimal(14, 2)
+  grandTotal       Decimal   @default(0) @db.Decimal(14, 2)
+  paymentTerms     String?
+  notes            String?
+  attachmentUrl    String?
+  revisionNumber   Int       @default(1)
+  status           POStatus  @default(DRAFT)
+  approvedById     String?
+  approvedAt       DateTime?
+  vendorAcceptedAt DateTime?
+  cancellationReason String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  event           Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor          Vendor              @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  quotation       Quotation?          @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  approvedBy      User?               @relation("POApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  items           PurchaseOrderItem[]
+  approvalHistory POApprovalHistory[]
+  deliveries      Delivery[]
+  vendorInvoices  VendorInvoice[]
+  expenses        Expense[]
+
+  @@index([eventId])
+  @@index([vendorId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id          String  @id @default(cuid())
+  poId        String
+  description String
+  quantity    Decimal @db.Decimal(12, 2)
+  unit        String  @default("Unit")
+  unitPrice   Decimal @db.Decimal(14, 2)
+  taxPercent  Decimal @default(18) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(14, 2)
+
+  purchaseOrder PurchaseOrder  @relation(fields: [poId], references: [id], onDelete: Cascade)
+  deliveryItems DeliveryItem[]
+
+  @@index([poId])
+}
+
+model POApprovalHistory {
+  id         String   @id @default(cuid())
+  poId       String
+  action     String   // SUBMITTED, APPROVED, REJECTED, REVISED, SENT, ACCEPTED, CANCELLED
+  fromStatus POStatus?
+  toStatus   POStatus
+  comment    String?
+  actorId    String?
+  createdAt  DateTime @default(now())
+
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  actor         User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([poId])
+}
+
+// ============================================================================
+// MODULE 8: DELIVERY AND LOGISTICS
+// ============================================================================
+
+model Delivery {
+  id                   String             @id @default(cuid())
+  deliveryCode         String             @unique
+  eventId              String
+  poId                 String
+  vendorId             String
+  deliveryType         DeliveryType       @default(VENDOR_DELIVERY)
+  transportProvider    String?
+  pickupLocation       String?
+  destination          String
+  pickupDate           DateTime?
+  expectedDeliveryDate DateTime?
+  actualDeliveryDate   DateTime?
+  deliveryCharges      Decimal            @default(0) @db.Decimal(14, 2)
+  trackingRef          String?
+  driverName           String?
+  driverPhone          String?
+  vehicleNumber        String?
+  proofUrl             String?
+  status               DeliveryStatus     @default(NOT_SCHEDULED)
+  verificationStatus   VerificationStatus @default(PENDING)
+  verifiedById         String?
+  verifiedAt           DateTime?
+  notes                String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  purchaseOrder PurchaseOrder  @relation(fields: [poId], references: [id], onDelete: Restrict)
+  vendor        Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  verifiedBy    User?          @relation("DeliveryVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  items         DeliveryItem[]
+
+  @@index([eventId])
+  @@index([poId])
+  @@index([status])
+}
+
+model DeliveryItem {
+  id               String  @id @default(cuid())
+  deliveryId       String
+  poItemId         String
+  receivedQuantity Decimal @default(0) @db.Decimal(12, 2)
+  damagedQuantity  Decimal @default(0) @db.Decimal(12, 2)
+  missingQuantity  Decimal @default(0) @db.Decimal(12, 2)
+  remarks          String?
+
+  delivery Delivery          @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  poItem   PurchaseOrderItem @relation(fields: [poItemId], references: [id], onDelete: Restrict)
+
+  @@index([deliveryId])
+  @@index([poItemId])
+}
+
+// ============================================================================
+// MODULE 9: PARTICIPANT MANAGEMENT (Global Profile + Event Registration)
+// ============================================================================
+
+model Participant {
+  id               String   @id @default(cuid())
+  participantCode  String   @unique
+  fullName         String
+  employeeId       String?
+  email            String   @unique
+  phone            String
+  organization     String?
+  designation      String?
+  homeCity         String?
+  emergencyContact String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  registrations  EventParticipant[]
+  travelBookings TravelBooking[]
+
+  @@index([fullName])
+  @@index([employeeId])
+}
+
+model EventParticipant {
+  id                  String              @id @default(cuid())
+  eventId             String
+  participantId       String
+  category            ParticipantCategory @default(GUEST)
+  registrationStatus  RegistrationStatus  @default(REGISTERED)
+  attendanceStatus    AttendanceStatus    @default(PENDING)
+  qrCodeToken         String              @unique @default(cuid())
+  checkInTime         DateTime?
+  checkOutTime        DateTime?
+  specialRequirements String?
+  notes               String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  event               Event                    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participant         Participant              @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  transportPassengers LocalTransportPassenger[]
+  accommodationGuests AccommodationGuest[]
+
+  @@unique([eventId, participantId])
+  @@index([eventId])
+}
+
+// ============================================================================
+// MODULE 10: TRAVEL MANAGEMENT
+// ============================================================================
+
+model TravelBooking {
+  id                String        @id @default(cuid())
+  travelCode        String        @unique
+  eventId           String
+  participantId     String
+  origin            String
+  destination       String
+  tripType          TripType      @default(ONE_WAY)
+  departureDate     DateTime
+  departureTime     String?
+  arrivalDate       DateTime?
+  arrivalTime       String?
+  travelMode        TravelMode    @default(FLIGHT)
+  transportProvider String?
+  bookingRef        String?
+  ticketNumber      String?
+  seatNumber        String?
+  bookingStatus     BookingStatus @default(PENDING)
+  cost              Decimal       @default(0) @db.Decimal(14, 2)
+  isReimbursable    Boolean       @default(false)
+  ticketUrl         String?
+  notes             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([participantId])
+}
+
+// ============================================================================
+// MODULE 11: LOCAL TRANSPORTATION MANAGEMENT
+// ============================================================================
+
+model LocalTransport {
+  id                String          @id @default(cuid())
+  transportCode     String          @unique
+  eventId           String
+  groupLabel        String?
+  pickupLocation    String
+  dropLocation      String
+  pickupTime        DateTime
+  dropTime          DateTime
+  vehicleType       String
+  vehicleReg        String
+  driverName        String
+  driverContact     String
+  transportProvider String?
+  capacity          Int             @default(4)
+  cost              Decimal         @default(0) @db.Decimal(14, 2)
+  status            TransportStatus @default(SCHEDULED)
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  event      Event                     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  passengers LocalTransportPassenger[]
+
+  @@index([eventId])
+  @@index([vehicleReg, pickupTime, dropTime])
+}
+
+model LocalTransportPassenger {
+  id                 String @id @default(cuid())
+  transportId        String
+  eventParticipantId String
+
+  transport        LocalTransport   @relation(fields: [transportId], references: [id], onDelete: Cascade)
+  eventParticipant EventParticipant @relation(fields: [eventParticipantId], references: [id], onDelete: Cascade)
+
+  @@unique([transportId, eventParticipantId])
+}
+
+// ============================================================================
+// MODULE 12: ACCOMMODATION MANAGEMENT
+// ============================================================================
+
+model Accommodation {
+  id                String        @id @default(cuid())
+  accommodationCode String        @unique
+  eventId           String
+  hotelName         String
+  hotelAddress      String
+  checkInDate       DateTime
+  checkOutDate      DateTime
+  roomType          String
+  roomNumber        String?
+  maxGuests         Int           @default(2)
+  bookingRef        String?
+  bookingCost       Decimal       @default(0) @db.Decimal(14, 2)
+  paymentStatus     PaymentStatus @default(UNPAID)
+  bookingStatus     BookingStatus @default(CONFIRMED)
+  confirmationUrl   String?
+  notes             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  event  Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guests AccommodationGuest[]
+
+  @@index([eventId])
+}
+
+model AccommodationGuest {
+  id                 String    @id @default(cuid())
+  accommodationId    String
+  eventParticipantId String
+  checkedInAt        DateTime?
+  checkedOutAt       DateTime?
+
+  accommodation    Accommodation    @relation(fields: [accommodationId], references: [id], onDelete: Cascade)
+  eventParticipant EventParticipant @relation(fields: [eventParticipantId], references: [id], onDelete: Cascade)
+
+  @@unique([accommodationId, eventParticipantId])
+}
+
+// ============================================================================
+// MODULE 13: EVENT TASK MANAGEMENT
+// ============================================================================
+
+model EventTask {
+  id              String     @id @default(cuid())
+  taskCode        String     @unique
+  eventId         String
+  title           String
+  description     String?
+  assignedToId    String?
+  createdById     String?
+  department      String?
+  priority        Priority   @default(MEDIUM)
+  startDate       DateTime?
+  dueDate         DateTime
+  status          TaskStatus @default(PENDING)
+  completionNotes String?
+  reminderAt      DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  event      Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  assignedTo User?         @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User?         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  comments   TaskComment[]
+
+  @@index([eventId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  task EventTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+// ============================================================================
+// MODULE 14: EXPENSE MANAGEMENT
+// ============================================================================
+
+model Expense {
+  id              String         @id @default(cuid())
+  expenseCode     String         @unique
+  eventId         String
+  vendorId        String?
+  poId            String?
+  vendorInvoiceId String?        @unique
+  category        BudgetCategory
+  description     String
+  invoiceRef      String?
+  expenseDate     DateTime       @default(now())
+  amountBeforeTax Decimal        @default(0) @db.Decimal(14, 2)
+  taxAmount       Decimal        @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal        @default(0) @db.Decimal(14, 2)
+  approvalStatus  ApprovalStatus @default(PENDING)
+  attachmentUrl   String?
+  createdById     String?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor        Vendor?        @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  purchaseOrder PurchaseOrder? @relation(fields: [poId], references: [id], onDelete: SetNull)
+  vendorInvoice VendorInvoice? @relation(fields: [vendorInvoiceId], references: [id], onDelete: SetNull)
+  createdBy     User?          @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy    User?          @relation("ExpenseApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([category])
+  @@index([poId])
+}
+
+// ============================================================================
+// MODULE 15: INVOICE MANAGEMENT
+// ============================================================================
+
+model ClientInvoice {
+  id                 String        @id @default(cuid())
+  invoiceNumber      String        @unique
+  clientId           String
+  eventId            String
+  invoiceType        InvoiceType   @default(PARTIAL)
+  invoiceDate        DateTime      @default(now())
+  dueDate            DateTime
+  serviceDescription String
+  subtotal           Decimal       @default(0) @db.Decimal(14, 2)
+  discount           Decimal       @default(0) @db.Decimal(14, 2)
+  gstPercent         Decimal       @default(18) @db.Decimal(5, 2)
+  gstAmount          Decimal       @default(0) @db.Decimal(14, 2)
+  grandTotal         Decimal       @default(0) @db.Decimal(14, 2)
+  amountPaid         Decimal       @default(0) @db.Decimal(14, 2)
+  outstandingAmount  Decimal       @default(0) @db.Decimal(14, 2)
+  status             InvoiceStatus @default(DRAFT)
+  notes              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  client   Company         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  event    Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  receipts ClientReceipt[]
+
+  @@index([eventId])
+  @@index([clientId])
+  @@index([status])
+}
+
+model VendorInvoice {
+  id                 String             @id @default(cuid())
+  invoiceNumber      String             @unique
+  vendorId           String
+  eventId            String
+  poId               String?
+  invoiceDate        DateTime           @default(now())
+  dueDate            DateTime
+  subtotal           Decimal            @default(0) @db.Decimal(14, 2)
+  taxAmount          Decimal            @default(0) @db.Decimal(14, 2)
+  totalAmount        Decimal            @default(0) @db.Decimal(14, 2)
+  amountPaid         Decimal            @default(0) @db.Decimal(14, 2)
+  outstandingAmount  Decimal            @default(0) @db.Decimal(14, 2)
+  itemsSummary       String?
+  verificationStatus VerificationStatus @default(PENDING)
+  status             InvoiceStatus      @default(ISSUED)
+  attachmentUrl      String?
+  notes              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  vendor        Vendor          @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  event         Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  purchaseOrder PurchaseOrder?  @relation(fields: [poId], references: [id], onDelete: SetNull)
+  payments      VendorPayment[]
+  expense       Expense?
+
+  @@index([eventId])
+  @@index([vendorId])
+  @@index([poId])
+}
+
+// ============================================================================
+// MODULE 16: PAYMENT MANAGEMENT
+// ============================================================================
+
+model ClientReceipt {
+  id            String                    @id @default(cuid())
+  receiptNumber String                    @unique
+  clientId      String
+  eventId       String
+  invoiceId     String?
+  amount        Decimal                   @db.Decimal(14, 2)
+  paymentDate   DateTime                  @default(now())
+  paymentMethod PaymentMethod             @default(BANK_TRANSFER)
+  transactionRef String?
+  status        PaymentConfirmationStatus @default(PENDING)
+  confirmedById String?
+  confirmedAt   DateTime?
+  receiptUrl    String?
+  notes         String?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  client      Company        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  invoice     ClientInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  confirmedBy User?          @relation("ReceiptConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([clientId])
+  @@index([status])
+}
+
+model VendorPayment {
+  id             String                    @id @default(cuid())
+  paymentNumber  String                    @unique
+  vendorId       String
+  eventId        String
+  invoiceId      String?
+  amount         Decimal                   @db.Decimal(14, 2)
+  paymentDate    DateTime                  @default(now())
+  paymentMethod  PaymentMethod             @default(BANK_TRANSFER)
+  transactionRef String?
+  bankReference  String?
+  status         PaymentConfirmationStatus @default(PENDING)
+  confirmedById  String?
+  confirmedAt    DateTime?
+  proofUrl       String?
+  notes          String?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  vendor      Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  invoice     VendorInvoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  confirmedBy User?          @relation("PaymentConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([vendorId])
+  @@index([status])
+}
+
+// ============================================================================
+// MODULE 17: DOCUMENT MANAGEMENT
+// ============================================================================
+
+model Document {
+  id            String           @id @default(cuid())
+  docCode       String           @unique
+  eventId       String?
+  companyId     String?
+  vendorId      String?
+  category      DocumentCategory
+  title         String
+  fileName      String
+  mimeType      String
+  fileSize      Int
+  storageKey    String
+  storageDriver String           @default("local")
+  fileUrl       String
+  uploadedById  String?
+  notes         String?
+  createdAt     DateTime         @default(now())
+
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  vendor     Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  uploadedBy User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([category])
+}
