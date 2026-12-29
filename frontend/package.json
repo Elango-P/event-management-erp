@@ -4,9 +4,9 @@
   "private": true,
   "description": "Next.js App Router frontend for Event Management ERP",
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev",
     "build": "next build",
-    "start": "next start -p 3000",
+    "start": "node -e \"const net=require('net'),{spawn}=require('child_process');const run=p=>spawn(process.execPath,[require.resolve('next/dist/bin/next'),'start','-p',p],{stdio:'inherit'}).on('exit',c=>process.exit(c??0));const s=net.createServer();s.once('error',()=>run('3001'));s.once('listening',()=>s.close(()=>run('3000')));s.listen(3000);\"",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
   },
