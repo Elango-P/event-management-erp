@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+        'rounded-xl border border-border/80 bg-card text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow',
         className
       )}
       {...props}
@@ -18,7 +18,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-sm font-semibold tracking-tight text-slate-900', className)} {...props} />;
+  return <h3 className={cn('text-sm font-semibold tracking-tight text-foreground', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -32,11 +32,11 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({ variant = 'primary', size = 'md', className, ...props }: ButtonProps) {
   const variants = {
-    primary: 'bg-teal-700 text-white hover:bg-teal-800 shadow-sm',
-    secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200',
-    outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-    ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    primary: 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm',
+    secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+    outline: 'border border-input bg-card text-foreground hover:bg-muted',
+    ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
+    danger: 'bg-destructive text-destructive-foreground hover:opacity-90 shadow-sm',
   };
   const sizes = {
     sm: 'h-8 px-3 text-xs',
@@ -46,7 +46,7 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all focus:outline-none focus:ring-2 focus:ring-ring/30 disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         className
@@ -57,37 +57,39 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  APPROVED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  VERIFIED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  CONFIRMED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  PAID: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  COMPLETED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  SELECTED: 'bg-teal-50 text-teal-700 ring-teal-200',
-  CHECKED_IN: 'bg-teal-50 text-teal-700 ring-teal-200',
-  FULLY_DELIVERED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  PENDING: 'bg-amber-50 text-amber-700 ring-amber-200',
-  PENDING_APPROVAL: 'bg-amber-50 text-amber-700 ring-amber-200',
-  UNDER_REVIEW: 'bg-amber-50 text-amber-700 ring-amber-200',
-  PARTIALLY_PAID: 'bg-amber-50 text-amber-700 ring-amber-200',
-  PARTIALLY_DELIVERED: 'bg-sky-50 text-sky-700 ring-sky-200',
-  PROCUREMENT: 'bg-sky-50 text-sky-700 ring-sky-200',
-  PLANNING: 'bg-sky-50 text-sky-700 ring-sky-200',
-  IN_PROGRESS: 'bg-sky-50 text-sky-700 ring-sky-200',
-  ASSIGNED: 'bg-sky-50 text-sky-700 ring-sky-200',
-  BOOKED: 'bg-sky-50 text-sky-700 ring-sky-200',
-  ISSUED: 'bg-slate-100 text-slate-700 ring-slate-200',
-  SCHEDULED: 'bg-slate-100 text-slate-700 ring-slate-200',
-  ON_HOLD: 'bg-amber-50 text-amber-700 ring-amber-200',
-  REJECTED: 'bg-rose-50 text-rose-700 ring-rose-200',
-  CANCELLED: 'bg-rose-50 text-rose-700 ring-rose-200',
-  CRITICAL: 'bg-rose-50 text-rose-700 ring-rose-200',
-  HIGH: 'bg-amber-50 text-amber-700 ring-amber-200',
-  MEDIUM: 'bg-slate-100 text-slate-600 ring-slate-200',
-  LOW: 'bg-slate-50 text-slate-500 ring-slate-200',
+  APPROVED: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  VERIFIED: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  CONFIRMED: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  PAID: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  SELECTED: 'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:ring-teal-800/60',
+  CHECKED_IN: 'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:ring-teal-800/60',
+  FULLY_DELIVERED: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60',
+  PENDING: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  PENDING_APPROVAL: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  UNDER_REVIEW: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  PARTIALLY_PAID: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  PARTIALLY_DELIVERED: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  PROCUREMENT: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  PLANNING: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  IN_PROGRESS: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  ASSIGNED: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  BOOKED: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800/60',
+  ISSUED: 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:ring-slate-700',
+  SCHEDULED: 'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:ring-slate-700',
+  ON_HOLD: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  REJECTED: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60',
+  CANCELLED: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60',
+  CRITICAL: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-800/60',
+  HIGH: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60',
+  MEDIUM: 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:ring-slate-700',
+  LOW: 'bg-slate-50 text-slate-500 ring-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:ring-slate-700/60',
 };
 
 export function StatusBadge({ value, className }: { value: string; className?: string }) {
-  const style = STATUS_STYLES[value] ?? 'bg-slate-100 text-slate-700 ring-slate-200';
+  const style =
+    STATUS_STYLES[value] ??
+    'bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700';
   return (
     <span
       className={cn(
@@ -105,7 +107,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15',
+        'flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20',
         className
       )}
       {...props}
@@ -127,23 +129,29 @@ export function StatCard({
   tone?: 'default' | 'teal' | 'emerald' | 'amber' | 'rose';
 }) {
   const iconTone = {
-    default: 'bg-slate-100 text-slate-600',
-    teal: 'bg-teal-50 text-teal-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-700',
-    rose: 'bg-rose-50 text-rose-700',
+    default: 'bg-muted text-muted-foreground',
+    teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
+    emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+    amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+    rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
   }[tone];
+
   return (
-    <Card className="p-4 transition-colors hover:border-slate-300/90">
+    <Card className="group p-4 transition-all hover:border-primary/30 hover:shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-slate-900 tabular-nums">
+          <p className="text-xs font-medium text-muted-foreground">{label}</p>
+          <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-foreground tabular-nums">
             {value}
           </p>
-          {subtext && <p className="mt-1 text-[11px] text-slate-500">{subtext}</p>}
+          {subtext && <p className="mt-1 text-[11px] text-muted-foreground">{subtext}</p>}
         </div>
-        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', iconTone)}>
+        <div
+          className={cn(
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-105',
+            iconTone
+          )}
+        >
           <Icon className="h-4 w-4" />
         </div>
       </div>

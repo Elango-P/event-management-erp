@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from 'next-themes';
+import { Toaster } from 'sonner';
 import { DEMO_USERS, type UserRole } from '@/lib/demoData';
 import { ParticipantsProvider } from '@/components/participants/ParticipantsProvider';
 import { CompaniesProvider } from '@/components/companies/CompaniesProvider';
@@ -33,20 +35,25 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [apiMode, setApiMode] = useState<'demo' | 'live'>('demo');
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider
-        value={{
-          user: DEMO_USERS[role],
-          role,
-          switchRole: setRole,
-          apiMode,
-          setApiMode,
-        }}
-      >
-        <CompaniesProvider apiMode={apiMode}>
-          <ParticipantsProvider apiMode={apiMode}>{children}</ParticipantsProvider>
-        </CompaniesProvider>
-      </AuthContext.Provider>
-    </QueryClientProvider>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider
+          value={{
+            user: DEMO_USERS[role],
+            role,
+            switchRole: setRole,
+            apiMode,
+            setApiMode,
+          }}
+        >
+          <CompaniesProvider apiMode={apiMode}>
+            <ParticipantsProvider apiMode={apiMode}>
+              {children}
+              <Toaster richColors position="bottom-right" closeButton />
+            </ParticipantsProvider>
+          </CompaniesProvider>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
