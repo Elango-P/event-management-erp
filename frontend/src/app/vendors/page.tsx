@@ -23,7 +23,9 @@ export default function VendorsPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900">Vendor Management</h1>
             <p className="text-sm text-slate-500">Vendor directory, approval workflow, GST details, ratings, and outstanding balances.</p>
           </div>
+          {/* TODO: Enable after client approval
           <Button size="sm"><Plus className="h-4 w-4" /> Register Vendor</Button>
+          */}
         </div>
 
         <Input placeholder="Search vendors..." value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />

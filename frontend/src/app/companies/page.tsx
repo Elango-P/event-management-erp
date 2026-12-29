@@ -26,9 +26,11 @@ export default function CompaniesPage() {
               Client accounts, GST details, contact history, and multi-event portfolios.
             </p>
           </div>
+          {/* TODO: Enable after client approval
           <Button size="sm">
             <Plus className="h-4 w-4" /> Add Company
           </Button>
+          */}
         </div>
 
         <div className="max-w-sm">

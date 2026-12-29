@@ -27,7 +27,9 @@ export default function ProcurementPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900">Procurement, Quotations & POs</h1>
             <p className="text-sm text-slate-500">Side-by-side quotation comparison, vendor selection rationale, and PO approval workflows.</p>
           </div>
+          {/* TODO: Enable after client approval
           <Button size="sm"><Plus className="h-4 w-4" /> New Purchase Order</Button>
+          */}
         </div>
 
         {/* Side-by-side comparison */}

@@ -31,9 +31,11 @@ export default function EventsPage() {
               Full event lifecycle from Draft through Execution, Financial Settlement, and Closure.
             </p>
           </div>
+          {/* TODO: Enable after client approval
           <Button size="sm">
             <Plus className="h-4 w-4" /> Create Event
           </Button>
+          */}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

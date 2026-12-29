@@ -57,11 +57,13 @@ export default function ParticipantsPage() {
             <p className="text-sm text-slate-500">Global deduplicated participant profiles across multiple events with Excel import/export and QR attendance.</p>
           </div>
           <div className="flex items-center gap-2">
+            {/* TODO: Enable after client approval
             {canManageParticipants && (
               <Button size="sm" onClick={() => setShowAddModal(true)}>
                 <UserPlus className="h-3.5 w-3.5" /> Add Participant
               </Button>
             )}
+            */}
             <Button variant="outline" size="sm"><Upload className="h-3.5 w-3.5" /> Import Excel</Button>
             <Button variant="outline" size="sm"><Download className="h-3.5 w-3.5" /> Export Excel</Button>
           </div>

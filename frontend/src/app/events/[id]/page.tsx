@@ -366,11 +366,13 @@ export default function EventWorkspacePage() {
                     .
                   </p>
                 </div>
+                {/* TODO: Enable after client approval
                 {canManageParticipants && (
                   <Button size="sm" onClick={() => setShowAddParticipant(true)}>
                     <UserPlus className="h-3.5 w-3.5" /> Add Participant
                   </Button>
                 )}
+                */}
               </div>
 
               {participantNotice && (
@@ -398,11 +400,13 @@ export default function EventWorkspacePage() {
                         Add a new participant or link an existing profile from main Participants.
                       </p>
                     </div>
+                    {/* TODO: Enable after client approval
                     {canManageParticipants && (
                       <Button size="sm" onClick={() => setShowAddParticipant(true)}>
                         <UserPlus className="h-3.5 w-3.5" /> Add First Participant
                       </Button>
                     )}
+                    */}
                   </div>
                 ) : (
                   <table className="w-full text-left text-xs">
