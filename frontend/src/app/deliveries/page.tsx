@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, Truck } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card, StatusBadge } from '@/components/ui/primitives';
@@ -39,7 +40,12 @@ export default function DeliveriesPage() {
                     <Truck className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">{d.deliveryCode} · <span className="text-teal-700">{d.poNumber}</span></p>
+                    <p className="text-sm font-bold text-slate-900">
+                      <Link href={`/deliveries/${d.id}`} className="hover:text-teal-700 hover:underline">
+                        {d.deliveryCode}
+                      </Link>{' '}
+                      · <span className="text-teal-700">{d.poNumber}</span>
+                    </p>
                     <p className="text-xs text-slate-500">{humanizeEnum(d.deliveryType)} — {d.transportProvider}</p>
                   </div>
                 </div>

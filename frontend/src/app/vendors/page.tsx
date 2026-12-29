@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Plus, Star } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card, Input, StatusBadge } from '@/components/ui/primitives';
@@ -49,7 +50,9 @@ export default function VendorsPage() {
               {filtered.map((v) => (
                 <tr key={v.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{v.vendorName}</p>
+                    <Link href={`/vendors/${v.id}`} className="font-semibold text-teal-700 hover:underline">
+                      {v.vendorName}
+                    </Link>
                     <p className="text-[11px] text-slate-500">{v.vendorCode} · {v.gstNumber}</p>
                   </td>
                   <td className="px-3 py-3">

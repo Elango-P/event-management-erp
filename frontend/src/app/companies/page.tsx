@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Plus, Mail, Phone, MapPin, FileText } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@/components/ui/primitives';
-import { DEMO_COMPANIES } from '@/lib/demoData';
+import { useCompanies } from '@/components/companies/CompaniesProvider';
 import { formatINR } from '@/lib/utils';
 
 export default function CompaniesPage() {
+  const { companies } = useCompanies();
   const [search, setSearch] = useState('');
-  const filtered = DEMO_COMPANIES.filter(
+  const filtered = companies.filter(
     (c) =>
       c.companyName.toLowerCase().includes(search.toLowerCase()) ||
       c.contactPerson.toLowerCase().includes(search.toLowerCase()) ||
@@ -43,7 +45,8 @@ export default function CompaniesPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((c) => (
-            <Card key={c.id} className="hover:border-teal-200 transition-colors">
+            <Link key={c.id} href={`/companies/${c.id}`} className="block">
+              <Card className="h-full hover:border-teal-300 hover:shadow-sm transition-all">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div>
@@ -85,7 +88,8 @@ export default function CompaniesPage() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </Link>
           ))}
         </div>
       </div>

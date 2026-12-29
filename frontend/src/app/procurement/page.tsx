@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, Plus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
@@ -92,7 +93,12 @@ export default function ProcurementPage() {
             <tbody className="divide-y divide-slate-100">
               {pos.map((po) => (
                 <tr key={po.id} className="hover:bg-slate-50/60">
-                  <td className="px-5 py-3 font-semibold text-teal-700">{po.poNumber} <span className="text-[10px] text-slate-400">v{po.revisionNumber}</span></td>
+                  <td className="px-5 py-3 font-semibold text-teal-700">
+                    <Link href={`/procurement/${po.id}`} className="hover:underline">
+                      {po.poNumber}
+                    </Link>{' '}
+                    <span className="text-[10px] text-slate-400">v{po.revisionNumber}</span>
+                  </td>
                   <td className="px-3 py-3 font-medium text-slate-900">{po.vendorName}</td>
                   <td className="px-3 py-3 text-slate-600">{po.eventName}</td>
                   <td className="px-3 py-3 text-slate-600">{formatDate(po.deliveryDeadline)}</td>

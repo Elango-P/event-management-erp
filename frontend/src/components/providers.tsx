@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DEMO_USERS, type UserRole } from '@/lib/demoData';
 import { ParticipantsProvider } from '@/components/participants/ParticipantsProvider';
+import { CompaniesProvider } from '@/components/companies/CompaniesProvider';
 
 interface AuthContextValue {
   user: (typeof DEMO_USERS)[UserRole];
@@ -42,7 +43,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
           setApiMode,
         }}
       >
-        <ParticipantsProvider apiMode={apiMode}>{children}</ParticipantsProvider>
+        <CompaniesProvider apiMode={apiMode}>
+          <ParticipantsProvider apiMode={apiMode}>{children}</ParticipantsProvider>
+        </CompaniesProvider>
       </AuthContext.Provider>
     </QueryClientProvider>
   );

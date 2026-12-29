@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { QrCode, Upload, Download, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card, Input, StatusBadge } from '@/components/ui/primitives';
@@ -97,7 +98,9 @@ export default function ParticipantsPage() {
               {filtered.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{p.fullName}</p>
+                    <Link href={`/participants/${p.id}`} className="font-semibold text-teal-700 hover:underline">
+                      {p.fullName}
+                    </Link>
                     <p className="text-[11px] text-slate-500">{p.participantCode} · {p.email} · {p.phone}</p>
                   </td>
                   <td className="px-3 py-3 font-medium text-slate-700">{p.homeCity || '—'}</td>
