@@ -3,9 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Calendar, MapPin, Users, CheckCircle2, Download } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Users, CheckCircle2, Download, UserPlus, ShieldAlert } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/components/providers';
 import { Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
+import {
+  CAN_MANAGE_PARTICIPANTS_ROLES,
+  useParticipants,
+} from '@/components/participants/ParticipantsProvider';
+import { AddParticipantModal } from '@/components/participants/AddParticipantModal';
 import {
   DEMO_EVENTS,
   EVENT_LIFECYCLE,
@@ -15,7 +21,6 @@ import {
   DEMO_QUOTATIONS,
   DEMO_POS,
   DEMO_DELIVERIES,
-  DEMO_PARTICIPANTS,
   DEMO_TRAVEL,
   DEMO_ACCOMMODATION,
   DEMO_TASKS,
@@ -49,9 +54,15 @@ const TABS = [
 
 export default function EventWorkspacePage() {
   const params = useParams();
+  const { role } = useAuth();
+  const { getEventParticipants, toggleCheckIn } = useParticipants();
   const event = DEMO_EVENTS.find((e) => e.id === params.id) ?? DEMO_EVENTS[0];
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Overview');
+  const [showAddParticipant, setShowAddParticipant] = useState(false);
+  const [participantNotice, setParticipantNotice] = useState<string | null>(null);
 
+  const eventParticipants = getEventParticipants(event.id);
+  const canManageParticipants = CAN_MANAGE_PARTICIPANTS_ROLES.includes(role);
   const lifecycleIdx = EVENT_LIFECYCLE.indexOf(event.status);
 
   return (
@@ -73,7 +84,12 @@ export default function EventWorkspacePage() {
               <span>{event.clientName}</span>
               <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {formatDate(event.eventDate)}</span>
               <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {event.venueName}, {event.city}</span>
-              <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {event.expectedParticipants} expected</span>
+              <span className="inline-flex items-center gap-1">
+                <Users className="h-3.5 w-3.5" />
+                {role === 'VENDOR'
+                  ? `${event.expectedParticipants} expected`
+                  : `${eventParticipants.length} registered / ${event.expectedParticipants} expected`}
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -327,26 +343,115 @@ export default function EventWorkspacePage() {
         )}
 
         {activeTab === 'Participants' && (
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b text-[11px] font-medium text-slate-500">
-                <tr>
-                  <th className="px-4 py-2.5">Name</th><th className="px-4 py-2.5">Origin City</th>
-                  <th className="px-4 py-2.5">Category</th><th className="px-4 py-2.5 text-right">Attendance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {DEMO_PARTICIPANTS.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">{p.fullName} <span className="text-slate-400">({p.participantCode})</span></td>
-                    <td className="px-4 py-3 text-slate-600">{p.homeCity}</td>
-                    <td className="px-4 py-3"><StatusBadge value={p.category} /></td>
-                    <td className="px-4 py-3 text-right"><StatusBadge value={p.attendanceStatus} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+          role === 'VENDOR' ? (
+            <Card className="p-8 text-center max-w-lg mx-auto">
+              <ShieldAlert className="h-10 w-10 text-amber-600 mx-auto" />
+              <h2 className="mt-3 text-base font-bold text-slate-900">Access Restricted — PII Protection</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Vendor accounts cannot access personal participant information. This restriction is enforced on both backend APIs and the UI.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Event Participants ({eventParticipants.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Participants added here are automatically added to (or linked with) the{' '}
+                    <Link href="/participants" className="font-medium text-teal-700 hover:underline">
+                      main Participants directory
+                    </Link>
+                    .
+                  </p>
+                </div>
+                {canManageParticipants && (
+                  <Button size="sm" onClick={() => setShowAddParticipant(true)}>
+                    <UserPlus className="h-3.5 w-3.5" /> Add Participant
+                  </Button>
+                )}
+              </div>
+
+              {participantNotice && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
+                  <span className="inline-flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    {participantNotice}
+                  </span>
+                  <button
+                    onClick={() => setParticipantNotice(null)}
+                    className="font-medium hover:underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              <Card className="overflow-x-auto">
+                {eventParticipants.length === 0 ? (
+                  <div className="p-8 text-center space-y-3">
+                    <Users className="h-8 w-8 text-slate-300 mx-auto" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">No participants registered yet</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Add a new participant or link an existing profile from main Participants.
+                      </p>
+                    </div>
+                    {canManageParticipants && (
+                      <Button size="sm" onClick={() => setShowAddParticipant(true)}>
+                        <UserPlus className="h-3.5 w-3.5" /> Add First Participant
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b text-[11px] font-medium text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2.5">Name & Contact</th>
+                        <th className="px-4 py-2.5">Origin City</th>
+                        <th className="px-4 py-2.5">Category</th>
+                        <th className="px-4 py-2.5">Registration</th>
+                        <th className="px-4 py-2.5">Attendance</th>
+                        <th className="px-4 py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {eventParticipants.map((p) => (
+                        <tr key={p.registrationId} className="hover:bg-slate-50/60">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-slate-900">
+                              {p.fullName} <span className="text-slate-400">({p.participantCode})</span>
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {p.email} · {p.phone}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">{p.homeCity || '—'}</td>
+                          <td className="px-4 py-3"><StatusBadge value={p.category} /></td>
+                          <td className="px-4 py-3"><StatusBadge value={p.registrationStatus} /></td>
+                          <td className="px-4 py-3"><StatusBadge value={p.attendanceStatus} /></td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {canManageParticipants && role !== 'CLIENT' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2.5 text-[11px]"
+                                onClick={() => toggleCheckIn(p.id, event.id)}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                {p.attendanceStatus === 'CHECKED_IN' ? 'Check Out' : 'Check In'}
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </Card>
+            </div>
+          )
         )}
 
         {activeTab === 'Travel' && (
@@ -550,6 +655,21 @@ export default function EventWorkspacePage() {
             ))}
           </Card>
         )}
+
+        <AddParticipantModal
+          open={showAddParticipant}
+          onClose={() => setShowAddParticipant(false)}
+          defaultEventId={event.id}
+          onSuccess={(result) => {
+            setParticipantNotice(
+              result.isNewGlobalProfile
+                ? `Added ${result.participant.fullName} (${result.participant.participantCode}) to this event and main Participants.`
+                : result.isNewEventRegistration
+                ? `Linked existing profile ${result.participant.fullName} (${result.participant.participantCode}) and registered for ${event.eventCode}.`
+                : `Updated registration details for ${result.participant.fullName} (${result.participant.participantCode}).`
+            );
+          }}
+        />
       </div>
     </AppShell>
   );

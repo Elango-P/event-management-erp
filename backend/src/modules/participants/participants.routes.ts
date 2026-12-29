@@ -98,14 +98,26 @@ router.post(
     const body = req.body;
     const normalizedEmail = body.email.toLowerCase();
 
+    const event = await prisma.event.findUnique({
+      where: { id: body.eventId },
+      select: { id: true, clientId: true },
+    });
+    if (!event) throw new NotFoundError('Event');
+    if (req.user!.role === Role.CLIENT && event.clientId !== req.user!.companyId) {
+      throw new ForbiddenError('You can only register participants for your own company events');
+    }
+
     // Reuse existing global participant profile (no duplicates across events!)
     const participant = await prisma.participant.upsert({
       where: { email: normalizedEmail },
       update: {
         fullName: body.fullName,
         phone: body.phone,
+        ...(body.employeeId ? { employeeId: body.employeeId } : {}),
         ...(body.organization ? { organization: body.organization } : {}),
+        ...(body.designation ? { designation: body.designation } : {}),
         ...(body.homeCity ? { homeCity: body.homeCity } : {}),
+        ...(body.emergencyContact ? { emergencyContact: body.emergencyContact } : {}),
       },
       create: {
         participantCode: generateCode('PAR'),

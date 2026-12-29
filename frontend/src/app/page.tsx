@@ -30,13 +30,13 @@ import {
 import { AppShell } from '@/components/layout/AppShell';
 import { Card, CardContent, CardHeader, CardTitle, StatCard, StatusBadge, Button } from '@/components/ui/primitives';
 import { useAuth } from '@/components/providers';
+import { useParticipants } from '@/components/participants/ParticipantsProvider';
 import {
   DEMO_EVENTS,
   DEMO_EXPENSES,
   DEMO_PAYMENTS,
   DEMO_POS,
   DEMO_DELIVERIES,
-  DEMO_PARTICIPANTS,
 } from '@/lib/demoData';
 import { formatDate, formatINR, ROLE_LABELS } from '@/lib/utils';
 
@@ -44,6 +44,7 @@ const PIE_COLORS = ['#0f766e', '#0d9488', '#14b8a6', '#5eead4', '#0284c7', '#f59
 
 export default function DashboardPage() {
   const { role, user } = useAuth();
+  const { participants } = useParticipants();
 
   const totalContract = DEMO_EVENTS.reduce((s, e) => s + e.contractValue, 0);
   const totalBudget = DEMO_EVENTS.reduce((s, e) => s + e.approvedBudget, 0);
@@ -164,7 +165,7 @@ export default function DashboardPage() {
           />
           <StatCard
             label="Participants & Approvals"
-            value={`${DEMO_PARTICIPANTS.length} / ${pendingApprovals}`}
+            value={`${participants.length} / ${pendingApprovals}`}
             subtext="Registered · pending approvals"
             icon={Users}
             tone="default"

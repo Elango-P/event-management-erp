@@ -4,12 +4,12 @@ import React, { useState } from 'react';
 import { Download, CheckCircle2 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button, Card } from '@/components/ui/primitives';
+import { useParticipants } from '@/components/participants/ParticipantsProvider';
 import {
   DEMO_ACCOMMODATION,
   DEMO_BUDGETS,
   DEMO_DELIVERIES,
   DEMO_EVENTS,
-  DEMO_PARTICIPANTS,
   DEMO_POS,
   DEMO_QUOTATIONS,
   DEMO_TRAVEL,
@@ -17,12 +17,15 @@ import {
 import { formatINR } from '@/lib/utils';
 
 export default function ReportsPage() {
+  const { getEventParticipants } = useParticipants();
   const [selectedEventId, setSelectedEventId] = useState(DEMO_EVENTS[0].id);
   const ev = DEMO_EVENTS.find((e) => e.id === selectedEventId) ?? DEMO_EVENTS[0];
+  const eventParticipants = getEventParticipants(ev.id);
 
   const travelCost = DEMO_TRAVEL.reduce((s, t) => s + t.cost, 0);
   const stayCost = DEMO_ACCOMMODATION.reduce((s, a) => s + a.bookingCost, 0);
-  const spendPerParticipant = Math.round((travelCost + stayCost) / DEMO_PARTICIPANTS.length);
+  const spendPerParticipant =
+    eventParticipants.length > 0 ? Math.round((travelCost + stayCost) / eventParticipants.length) : 0;
   const clientOutstanding = Math.max(0, ev.contractValue - ev.fundsReceived);
   const profitOrLoss = ev.fundsReceived - ev.actualExpenses;
 
@@ -59,7 +62,10 @@ export default function ReportsPage() {
     },
     {
       q: '10. Who is participating in the event?',
-      a: `${DEMO_PARTICIPANTS.length} registered (${DEMO_PARTICIPANTS.map((p) => p.fullName).join(', ')})`,
+      a:
+        eventParticipants.length > 0
+          ? `${eventParticipants.length} registered (${eventParticipants.map((p) => p.fullName).join(', ')})`
+          : '0 registered',
     },
     {
       q: '11. Where is each participant travelling from?',
